@@ -1,5 +1,9 @@
 #include <Windows.h>
 
+#include <fmt/format.h>
+#include <png.h>
+#include <zlib.h>
+
 #include <atomic>
 #include <chrono>
 #include <filesystem>
@@ -193,6 +197,16 @@ int main()
         SetConsoleOutputCP(CP_UTF8);
 
         std::cout << "=== C++ Toolchain Probe ===\n\n";
+
+        std::cout << "vcpkg zlib:       " << zlibVersion() << '\n';
+        std::cout << "vcpkg libpng:     "
+                  << png_get_libpng_ver(nullptr) << '\n';
+        std::cout << "vcpkg fmt:        "
+                  << fmt::format("{}.{}.{}",
+                                 FMT_VERSION / 10000,
+                                 (FMT_VERSION % 10000) / 100,
+                                 FMT_VERSION % 100)
+                  << '\n';
 
         std::cout << "Compiler:         " << compiler_name() << '\n';
         std::cout << "Standard library: " << standard_library_name() << '\n';

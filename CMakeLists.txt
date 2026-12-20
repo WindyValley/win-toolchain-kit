@@ -9,6 +9,10 @@ project(
 set(THREADS_PREFER_PTHREAD_FLAG TRUE)
 find_package(Threads REQUIRED)
 
+find_package(ZLIB REQUIRED)
+find_package(PNG REQUIRED)
+find_package(fmt CONFIG REQUIRED)
+
 add_executable(
     toolchain-probe
     toolchain_probe.cpp
@@ -24,6 +28,9 @@ target_link_libraries(
     toolchain-probe
     PRIVATE
     Threads::Threads
+    ZLIB::ZLIB
+    PNG::PNG
+    fmt::fmt
 )
 
 include(cmake/MinGWRuntimeDependencies.cmake)

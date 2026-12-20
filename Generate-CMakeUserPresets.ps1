@@ -2,7 +2,8 @@
 <#
 .SYNOPSIS
     Generate a machine-local CMakeUserPresets.json for MSVC and clang-cl
-    with Ninja Multi-Config, without requiring a Developer PowerShell session.
+    with Ninja Multi-Config and the vcpkg toolchain, without requiring a
+    Developer PowerShell session.
 
 .DESCRIPTION
     The script temporarily loads Visual Studio's developer environment,
@@ -10,7 +11,12 @@
         CMakeUserPresets.json
 
     The generated configure and build presets carry PATH, INCLUDE, LIB and
-    LIBPATH themselves. No MSVC toolchain file is used.
+    LIBPATH themselves, plus the project's vcpkg toolchain wrapper. No MSVC
+    compiler toolchain file is used.
+
+.PARAMETER VcpkgRoot
+    Optional vcpkg root written into the generated presets as VCPKG_ROOT.
+    When omitted, cmake/toolchains/ToolchainPaths.cmake provides the default.
 
 .EXAMPLE
     pwsh -File .\Generate-CMakeUserPresets.ps1 `
@@ -28,6 +34,9 @@ param(
 
     [Parameter()]
     [string] $OutputPath,
+
+    [Parameter()]
+    [string] $VcpkgRoot,
 
     [switch] $Force
 )
@@ -144,6 +153,24 @@ $clangCl = Get-RequiredFile `
     -Path (Join-Path $llvmRootResolved 'bin\clang-cl.exe') `
     -Description 'official LLVM clang-cl.exe'
 
+$vcpkgToolchain = (
+    Get-RequiredFile `
+        -Path (Join-Path $project 'cmake\toolchains\vcpkg-toolchain.cmake') `
+        -Description 'vcpkg toolchain wrapper'
+) -replace '\\', '/'
+
+if ([string]::IsNullOrWhiteSpace($VcpkgRoot)) {
+    $vcpkgCacheVariables = [ordered]@{
+        VCPKG_TARGET_TRIPLET = 'x64-windows'
+    }
+}
+else {
+    $vcpkgCacheVariables = [ordered]@{
+        VCPKG_TARGET_TRIPLET = 'x64-windows'
+        VCPKG_ROOT           = $VcpkgRoot -replace '\\', '/'
+    }
+}
+
 $originalEnvironment = Get-EnvironmentSnapshot
 $developerEnvironment = $null
 $cl = $null
@@ -172,16 +199,32 @@ finally {
 
 $environment = ConvertTo-JsonEnvironment -Environment $developerEnvironment
 
+function New-MsvcCacheVariables {
+    param(
+        [Parameter(Mandatory)][string] $Compiler,
+        [Parameter(Mandatory)][System.Collections.Specialized.OrderedDictionary] $VcpkgVariables
+    )
+
+    $variables = [ordered]@{
+        CMAKE_C_COMPILER   = $Compiler
+        CMAKE_CXX_COMPILER = $Compiler
+    }
+
+    foreach ($name in $VcpkgVariables.Keys) {
+        $variables[$name] = $VcpkgVariables[$name]
+    }
+
+    return $variables
+}
+
 $configurePresets = @(
     [ordered]@{
         name        = 'msvc'
         displayName = 'MSVC x64 — Ninja Multi-Config'
         description = 'MSVC with Visual Studio/Windows SDK environment embedded in CMakeUserPresets.json.'
         inherits    = 'ninja-multi-base'
-        cacheVariables = [ordered]@{
-            CMAKE_C_COMPILER   = $cl
-            CMAKE_CXX_COMPILER = $cl
-        }
+        toolchainFile = $vcpkgToolchain
+        cacheVariables = (New-MsvcCacheVariables -Compiler $cl -VcpkgVariables $vcpkgCacheVariables)
         environment = $environment
     },
     [ordered]@{
@@ -189,10 +232,8 @@ $configurePresets = @(
         displayName = 'Official clang-cl x64 — Ninja Multi-Config'
         description = 'Official LLVM clang-cl with MSVC STL, Windows SDK and Microsoft linker environment.'
         inherits    = 'ninja-multi-base'
-        cacheVariables = [ordered]@{
-            CMAKE_C_COMPILER   = $clangCl
-            CMAKE_CXX_COMPILER = $clangCl
-        }
+        toolchainFile = $vcpkgToolchain
+        cacheVariables = (New-MsvcCacheVariables -Compiler $clangCl -VcpkgVariables $vcpkgCacheVariables)
         environment = $environment
     }
 )

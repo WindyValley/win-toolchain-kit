@@ -21,19 +21,34 @@
       "name": "gcc-ucrt",
       "displayName": "WinLibs GCC UCRT x64",
       "inherits": "ninja-multi-base",
-      "toolchainFile": "${sourceDir}/cmake/toolchains/gcc-winlibs-ucrt-x64.cmake"
+      "toolchainFile": "${sourceDir}/cmake/toolchains/vcpkg-toolchain.cmake",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-mingw-ucrt",
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/cmake/toolchains/gcc-winlibs-ucrt-x64.cmake",
+        "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/triplets"
+      }
     },
     {
       "name": "clang-mingw-ucrt",
       "displayName": "Official Clang + WinLibs UCRT x64",
       "inherits": "ninja-multi-base",
-      "toolchainFile": "${sourceDir}/cmake/toolchains/clang-winlibs-ucrt-x64.cmake"
+      "toolchainFile": "${sourceDir}/cmake/toolchains/vcpkg-toolchain.cmake",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-mingw-clang-ucrt",
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/cmake/toolchains/clang-winlibs-ucrt-x64.cmake",
+        "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/triplets"
+      }
     },
     {
       "name": "gcc-msvcrt-rust",
       "displayName": "WinLibs GCC MSVCRT/POSIX x64",
       "inherits": "ninja-multi-base",
-      "toolchainFile": "${sourceDir}/cmake/toolchains/gcc-winlibs-msvcrt-x64.cmake"
+      "toolchainFile": "${sourceDir}/cmake/toolchains/vcpkg-toolchain.cmake",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-mingw-msvcrt",
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/cmake/toolchains/gcc-winlibs-msvcrt-x64.cmake",
+        "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/triplets"
+      }
     }
   ],
   "buildPresets": [

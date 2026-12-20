@@ -16,6 +16,12 @@ set(WINLIBS_RUST_ROOT
     CACHE PATH
     "Root of the WinLibs x86_64 MSVCRT/POSIX installation")
 
+# Root of the vcpkg installation (contains scripts/buildsystems/vcpkg.cmake).
+set(VCPKG_ROOT
+    "D:/Dev/vcpkg"
+    CACHE PATH
+    "Root of the vcpkg installation")
+
 # Leave empty when ninja.exe is already in permanent PATH.
 set(NINJA_EXE
     "C:/Users/Windy/scoop/apps/ninja/current/ninja.exe"
