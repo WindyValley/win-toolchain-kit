@@ -11,12 +11,13 @@
         CMakeUserPresets.json
 
     The generated configure and build presets carry PATH, INCLUDE, LIB and
-    LIBPATH themselves, plus the project's vcpkg toolchain wrapper. No MSVC
-    compiler toolchain file is used.
+    LIBPATH themselves, plus the project's vcpkg toolchain wrapper. LLVM_ROOT
+    is written into the cache variables from -LlvmRoot; VCPKG_ROOT is written
+    only when -VcpkgRoot is supplied. No MSVC compiler toolchain file is used.
 
 .PARAMETER VcpkgRoot
     Optional vcpkg root written into the generated presets as VCPKG_ROOT.
-    When omitted, cmake/toolchains/ToolchainPaths.cmake provides the default.
+    When omitted, VCPKG_ROOT must come from the CMake cache or the environment.
 
 .EXAMPLE
     pwsh -File .\Generate-CMakeUserPresets.ps1 `
@@ -161,13 +162,15 @@ $vcpkgToolchain = (
 
 if ([string]::IsNullOrWhiteSpace($VcpkgRoot)) {
     $vcpkgCacheVariables = [ordered]@{
+        LLVM_ROOT            = $llvmRootResolved -replace '\\', '/'
         VCPKG_TARGET_TRIPLET = 'x64-windows'
     }
 }
 else {
     $vcpkgCacheVariables = [ordered]@{
-        VCPKG_TARGET_TRIPLET = 'x64-windows'
+        LLVM_ROOT            = $llvmRootResolved -replace '\\', '/'
         VCPKG_ROOT           = $VcpkgRoot -replace '\\', '/'
+        VCPKG_TARGET_TRIPLET = 'x64-windows'
     }
 }
 

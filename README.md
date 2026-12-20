@@ -37,27 +37,49 @@ cmake/toolchains/
 `CMakeLists.txt`; it loads `cmake/CopyRuntimeDependencies.cmake` from the same
 directory, so both files must be copied together with the toolchain folder.
 
-Edit:
+Machine-local paths are **not** stored in the repository. `ToolchainPaths.cmake`
+reads each value from a CMake cache variable (`-D...` or a `cacheVariables`
+entry in `CMakeUserPresets.json`) or from an environment variable with the same
+name:
 
-```text
-cmake/toolchains/ToolchainPaths.cmake
+| Variable | Meaning | Example on this machine |
+|---|---|---|
+| `LLVM_ROOT` | Official LLVM installation | `D:/Dev/Toolchains/LLVM` |
+| `WINLIBS_UCRT_ROOT` | WinLibs UCRT MinGW root | `D:/Dev/Toolchains/winlibs-ucrt/mingw64` |
+| `WINLIBS_RUST_ROOT` | WinLibs MSVCRT MinGW root | `D:/Dev/Toolchains/winlibs-msvcrt/mingw64` |
+| `VCPKG_ROOT` | vcpkg checkout (contains `scripts/buildsystems/vcpkg.cmake`) | `D:/Dev/vcpkg` |
+| `NINJA_EXE` | Optional absolute ninja.exe path (omit when it is on `PATH`) | `C:/Users/<user>/scoop/apps/ninja/current/ninja.exe` |
+
+For a shell session (PowerShell example; the paths above are examples, adjust
+for your machine):
+
+```powershell
+$env:LLVM_ROOT         = 'D:/Dev/Toolchains/LLVM'
+$env:WINLIBS_UCRT_ROOT = 'D:/Dev/Toolchains/winlibs-ucrt/mingw64'
+$env:WINLIBS_RUST_ROOT = 'D:/Dev/Toolchains/winlibs-msvcrt/mingw64'
+$env:VCPKG_ROOT        = 'D:/Dev/vcpkg'
+$env:NINJA_EXE         = 'C:/Users/YOURNAME/scoop/apps/ninja/current/ninja.exe'
 ```
 
-Set `VCPKG_ROOT` there to your vcpkg checkout (defaults to `D:/Dev/vcpkg`). A
-bootstrapped vcpkg is required; the first configure runs `vcpkg install` in
-manifest mode and populates `<build dir>/vcpkg_installed`.
+Alternatively pass them as `-DLLVM_ROOT=...` on the configure command line or
+add them to `cacheVariables` in `CMakeUserPresets.json`. A bootstrapped vcpkg
+is required; the first configure runs `vcpkg install` in manifest mode and
+populates `<build dir>/vcpkg_installed`.
 
-Then generate the local presets:
+Then generate the local presets (the script writes `LLVM_ROOT`, and
+`VCPKG_ROOT` when `-VcpkgRoot` is given, into the generated MSVC/clang-cl
+presets):
 
 ```powershell
 pwsh -File .\Generate-CMakeUserPresets.ps1 -Force
 ```
 
-For a non-default LLVM location:
+For non-default LLVM/vcpkg locations:
 
 ```powershell
 pwsh -File .\Generate-CMakeUserPresets.ps1 `
     -LlvmRoot D:\Dev\Toolchains\LLVM `
+    -VcpkgRoot D:\Dev\vcpkg `
     -Force
 ```
 
@@ -115,6 +137,10 @@ Notes:
   them for both WinLibs builds would mix binaries in one installed tree.
 - Each overlay triplet sets `VCPKG_ENV_PASSTHROUGH_UNTRACKED PATH` so vcpkg's
   clean port-build environment can still find host tools such as ninja.
+  The bridge toolchain also exports `LLVM_ROOT`, `WINLIBS_UCRT_ROOT`,
+  `WINLIBS_RUST_ROOT` and `NINJA_EXE`, and the triplets pass them through, so
+  port builds resolve the same toolchain roots whether they came from the
+  environment, `-D...`, or `CMakeUserPresets.json`.
 - To build ports themselves with clang-cl instead of MSVC, configure with
   `-DVCPKG_TARGET_TRIPLET=x64-windows-clang` and
   `-DVCPKG_OVERLAY_TRIPLETS=${sourceDir}/triplets` (in addition to the existing
