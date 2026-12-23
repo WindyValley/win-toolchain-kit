@@ -18,6 +18,28 @@
       }
     },
     {
+      "name": "msvc",
+      "displayName": "MSVC x64 — Ninja Multi-Config (baseline)",
+      "description": "Portable MSVC/Ninja Multi-Config baseline using the shared vcpkg toolchain wrapper.",
+      "inherits": "ninja-multi-base",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/vcpkg-toolchain.cmake",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-windows"
+      }
+    },
+    {
+      "name": "clang-msvc",
+      "displayName": "clang-cl x64 — Ninja Multi-Config (baseline)",
+      "description": "Portable clang-cl/Ninja Multi-Config baseline using the official LLVM installation at $env{LLVM_ROOT}.",
+      "inherits": "ninja-multi-base",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/vcpkg-toolchain.cmake",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "$env{LLVM_ROOT}/bin/clang-cl.exe",
+        "CMAKE_CXX_COMPILER": "$env{LLVM_ROOT}/bin/clang-cl.exe",
+        "VCPKG_TARGET_TRIPLET": "x64-windows"
+      }
+    },
+    {
       "name": "gcc-ucrt",
       "displayName": "WinLibs GCC UCRT x64",
       "inherits": "ninja-multi-base",

@@ -1,5 +1,9 @@
 include_guard(GLOBAL)
 
+# Make the shared CMake modules beside this toolchain directory (for example
+# MinGWRuntimeDependencies.cmake) visible to the consuming project.
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/..")
+
 # Bridge between the project presets and vcpkg's toolchain.
 #
 # CMake accepts a single toolchain file, so presets point here and vcpkg.cmake

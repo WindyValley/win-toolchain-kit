@@ -11,9 +11,12 @@
         CMakeUserPresets.json
 
     The generated configure and build presets carry PATH, INCLUDE, LIB and
-    LIBPATH themselves, plus the project's vcpkg toolchain wrapper. LLVM_ROOT
-    is written into the cache variables from -LlvmRoot; VCPKG_ROOT is written
-    only when -VcpkgRoot is supplied. No MSVC compiler toolchain file is used.
+    LIBPATH themselves, plus the shared vcpkg toolchain wrapper kept beside
+    this script. The presets are named msvc-local and clang-msvc-local so they
+    can coexist with the portable msvc/clang-msvc baseline presets defined in
+    the project's CMakePresets.json. LLVM_ROOT is written into the cache
+    variables from -LlvmRoot; VCPKG_ROOT is written only when -VcpkgRoot is
+    supplied. No MSVC compiler toolchain file is used.
 
 .PARAMETER VcpkgRoot
     Optional vcpkg root written into the generated presets as VCPKG_ROOT.
@@ -21,7 +24,7 @@
 
 .EXAMPLE
     pwsh -File .\Generate-CMakeUserPresets.ps1 `
-        -ProjectRoot D:\Coding\projects\compilertest `
+        -ProjectRoot D:\path\to\your-project `
         -LlvmRoot 'C:\Program Files\LLVM'
 #>
 
@@ -156,7 +159,7 @@ $clangCl = Get-RequiredFile `
 
 $vcpkgToolchain = (
     Get-RequiredFile `
-        -Path (Join-Path $project 'cmake\toolchains\vcpkg-toolchain.cmake') `
+        -Path (Join-Path $PSScriptRoot 'cmake\toolchains\vcpkg-toolchain.cmake') `
         -Description 'vcpkg toolchain wrapper'
 ) -replace '\\', '/'
 
@@ -222,8 +225,8 @@ function New-MsvcCacheVariables {
 
 $configurePresets = @(
     [ordered]@{
-        name        = 'msvc'
-        displayName = 'MSVC x64 — Ninja Multi-Config'
+        name        = 'msvc-local'
+        displayName = 'MSVC x64 — Ninja Multi-Config (machine-local)'
         description = 'MSVC with Visual Studio/Windows SDK environment embedded in CMakeUserPresets.json.'
         inherits    = 'ninja-multi-base'
         toolchainFile = $vcpkgToolchain
@@ -231,8 +234,8 @@ $configurePresets = @(
         environment = $environment
     },
     [ordered]@{
-        name        = 'clang-msvc'
-        displayName = 'Official clang-cl x64 — Ninja Multi-Config'
+        name        = 'clang-msvc-local'
+        displayName = 'Official clang-cl x64 — Ninja Multi-Config (machine-local)'
         description = 'Official LLVM clang-cl with MSVC STL, Windows SDK and Microsoft linker environment.'
         inherits    = 'ninja-multi-base'
         toolchainFile = $vcpkgToolchain
@@ -244,7 +247,7 @@ $configurePresets = @(
 $buildPresets = [System.Collections.Generic.List[object]]::new()
 $testPresets = [System.Collections.Generic.List[object]]::new()
 
-foreach ($configurePreset in @('msvc', 'clang-msvc')) {
+foreach ($configurePreset in @('msvc-local', 'clang-msvc-local')) {
     foreach ($configuration in @('Debug', 'Release')) {
         $name = "$configurePreset-$($configuration.ToLowerInvariant())"
 
@@ -287,7 +290,7 @@ Write-Host "MSVC compiler: $cl"
 Write-Host "Clang compiler: $clangCl"
 Write-Host ''
 Write-Host 'Available local presets:' -ForegroundColor Cyan
-Write-Host '  cmake --preset msvc'
-Write-Host '  cmake --preset clang-msvc'
-Write-Host '  cmake --build --preset msvc-debug'
-Write-Host '  cmake --build --preset clang-msvc-debug'
+Write-Host '  cmake --preset msvc-local'
+Write-Host '  cmake --preset clang-msvc-local'
+Write-Host '  cmake --build --preset msvc-local-debug'
+Write-Host '  cmake --build --preset clang-msvc-local-debug'
