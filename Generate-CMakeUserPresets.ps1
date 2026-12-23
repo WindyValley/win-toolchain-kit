@@ -248,7 +248,7 @@ $buildPresets = [System.Collections.Generic.List[object]]::new()
 $testPresets = [System.Collections.Generic.List[object]]::new()
 
 foreach ($configurePreset in @('msvc-local', 'clang-msvc-local')) {
-    foreach ($configuration in @('Debug', 'Release')) {
+    foreach ($configuration in @('Debug', 'Release', 'RelWithDebInfo')) {
         $name = "$configurePreset-$($configuration.ToLowerInvariant())"
 
         $buildPresets.Add([ordered]@{

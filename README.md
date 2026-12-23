@@ -21,10 +21,14 @@ xmake/
   toolchains/           xmake toolchain definitions (clang-mingw-ucrt)
   toolchain-modules/    xmake module overrides (MinGW Meson host_machine fix)
 Generate-CMakeUserPresets.ps1
+Build.ps1               interactive / CLI configure+build helper
 CMakePresets.json       baseline presets for this probe project
 ```
 
 ## CMake + vcpkg
+
+`CMakeUserPresets.json` is machine-local and ignored by `.gitignore`; only
+portable baseline presets belong in the tracked `CMakePresets.json`.
 
 ### Using the kit from another project
 
@@ -69,6 +73,32 @@ pwsh -File D:\path\to\win-toolchain-kit\Generate-CMakeUserPresets.ps1 `
     -VcpkgRoot D:\Dev\vcpkg `
     -Force
 ```
+
+### Interactive build script
+
+`Build.ps1` guides you through the machine-local paths required by the chosen
+toolchain and then configures and builds through the project's presets. Every
+value can also be passed directly as a command-line parameter, which skips the
+corresponding prompt (combine with `-NonInteractive` for CI):
+
+```powershell
+# Interactive: choose preset and enter missing paths when prompted
+pwsh -File .\Build.ps1
+
+# Non-interactive: specify everything on the command line
+pwsh -File .\Build.ps1 -Preset gcc-ucrt `
+    -WinlibsUcrtRoot D:\Dev\Toolchains\winlibs-ucrt\mingw64 `
+    -VcpkgRoot D:\Dev\vcpkg `
+    -Configuration Release -NonInteractive
+```
+
+Parameters: `-Preset` (`msvc`, `clang-msvc`, `gcc-ucrt`, `clang-mingw-ucrt`,
+`gcc-msvcrt-rust`), `-Configuration`, `-ProjectRoot`, `-LlvmRoot`,
+`-WinlibsUcrtRoot`, `-WinlibsRustRoot`, `-VcpkgRoot`, `-NinjaExe`, `-Fresh`,
+`-ConfigureOnly`, `-NonInteractive`, `-Jobs`. Unspecified paths fall back to
+`LLVM_ROOT`, `WINLIBS_UCRT_ROOT`, `WINLIBS_RUST_ROOT`, `VCPKG_ROOT` and
+`NINJA_EXE`. For MSVC/clang-cl the script regenerates the machine-local
+`msvc-local` / `clang-msvc-local` presets before configuring.
 
 ### Machine roots
 
